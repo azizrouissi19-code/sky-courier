@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky Courier</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="hud">
+    <div class="stats">
+      <span>Score <b id="score">0</b></span>
+      <span>Best <b id="best">0</b></span>
+      <span>Time <b id="time">60</b>s</span>
+      <span>Alt <b id="alt">0</b>m</span>
+    </div>
+    <div class="guides">
+      <div><div id="arrow" class="arrow">▲</div><div id="distance"></div></div>
+      <div><div id="pad-arrow" class="arrow pad">▲</div><div id="pad-distance"></div></div>
+    </div>
+    <div id="popup"></div>
+  </div>
+
+  <div id="flash"></div>
+
+  <div class="controls">
+    <button data-control="keyboard">Keyboard</button>
+    <button data-control="mouse">Mouse</button>
+    <button data-control="serial">ESP32 board</button>
+    <span id="status"></span>
+  </div>
+
+  <div id="overlay">
+    <h1 id="title">Sky Courier</h1>
+    <p id="message">Fly through the targets, do flips and land on the H.</p>
+    <p class="help">
+      Arrows to steer (Up climbs) · Space faster · Shift slower<br>
+      F looping · G barrel roll · P pause<br>
+      Press R or click here to fly
+    </p>
+  </div>
+
+  <!-- Three.js (3D library) is loaded from a CDN, so an internet connection is needed. -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+
+  <!-- Observer -->
+  <script src="js/observer/EventBus.js"></script>
+  <script src="js/observer/Hud.js"></script>
+  <script src="js/observer/SoundPlayer.js"></script>
+  <script src="js/observer/ScoreKeeper.js"></script>
+  <script src="js/observer/CrashEffect.js"></script>
+  <!-- Strategy -->
+  <script src="js/strategy/ControlStrategy.js"></script>
+  <script src="js/strategy/KeyboardControl.js"></script>
+  <script src="js/strategy/MouseControl.js"></script>
+  <script src="js/strategy/SerialControl.js"></script>
+  <!-- Factory Method -->
+  <script src="js/factory/BlockFactory.js"></script>
+  <!-- Game -->
+  <script src="js/game/City.js"></script>
+  <script src="js/game/Plane.js"></script>
+  <script src="js/game/TargetField.js"></script>
+  <!-- Singleton -->
+  <script src="js/game/Game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
