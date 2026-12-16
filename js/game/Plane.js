@@ -51,36 +51,31 @@ class Plane {
     this.heading = 0;
     this.pitch = 0;
     this.roll = 0;
-    this.mode = "flying"; // flying | landed | takeoff
+    this.speedFactor = 1;
+    this.changeState(new FlyingState(this));
     this.stunt = null;
     this.orient();
   }
 
   land(height) {
-    this.mode = "landed";
+    this.changeState(new LandedState(this));
     this.position.y = height;
     this.pitch = this.roll = 0;
     this.stunt = null;
     this.orient();
   }
 
-  takeOff() {
-    this.mode = "takeoff";
+  /** STATE: flying, landed or taking off. */
+  changeState(state) {
+    this.state = state;
   }
 
-  /** @returns the name of a flip that has just been completed, or null. */
   update(dt, input, overPad) {
-    this.propeller.rotation.z += (this.mode === "landed" ? 4 : 30) * dt;
-    if (this.mode === "landed") return null;
+    return this.state.update(dt, input, overPad);
+  }
 
-    if (this.mode === "takeoff") { // lift straight up, clear of the roofs
-      this.position.y += 12 * dt;
-      this.pitch = 0.15;
-      if (this.position.y >= Plane.TAKEOFF_HEIGHT) this.mode = "flying";
-      this.orient();
-      return null;
-    }
-
+  /** Normal flight, called by FlyingState. Returns a completed flip, or null. */
+  fly(dt, input, overPad) {
     if (input.flip && !this.stunt) {
       this.stunt = { type: input.flip, time: 0, side: input.roll < 0 ? -1 : 1 };
       this.pitch = this.roll = 0;
@@ -107,7 +102,7 @@ class Plane {
 
     const looping = this.stunt?.type === "loop";
     const climb = looping ? turn : this.pitch;
-    const speed = input.brake ? Plane.SLOW : input.boost ? Plane.BOOST : Plane.SPEED;
+    const speed = input.brake ? Plane.SLOW : (input.boost ? Plane.BOOST : Plane.SPEED) * this.speedFactor;
     const distance = speed * dt;
     this.position.x -= Math.sin(this.heading) * Math.cos(climb) * distance;
     this.position.z -= Math.cos(this.heading) * Math.cos(climb) * distance;

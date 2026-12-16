@@ -13,6 +13,13 @@ class TargetField {
     });
     this.parts = [flat(4.2, TargetField.RADIUS, "#e63946", 0.95), flat(2.4, 3.4, "#ffffff", 0.85), flat(0, 1.6, "#e63946", 0.7)];
     this.targets = [];
+    this.size = 1;
+  }
+
+  /** Smaller targets at higher levels. */
+  setSize(size) {
+    this.size = size;
+    this.targets.forEach((target) => target.scale.setScalar(size));
   }
 
   reset(position) {
@@ -29,6 +36,7 @@ class TargetField {
     this.parts.forEach(({ geometry, material }) => target.add(new THREE.Mesh(geometry, material)));
     target.position.set(x, y, z);
     target.rotation.y = angle;
+    target.scale.setScalar(this.size);
     this.scene.add(target);
     this.targets.push(target);
   }
@@ -66,7 +74,7 @@ class TargetField {
       const after = to[axis] - target.position[axis];
       if (before === after || before * after > 0) continue;
       const crossing = from.clone().lerp(to, before / (before - after));
-      const offset = crossing.distanceTo(target.position);
+      const offset = crossing.distanceTo(target.position) / this.size;
       if (offset > TargetField.RADIUS) continue;
       this.scene.remove(target);
       this.targets.splice(this.targets.indexOf(target), 1);

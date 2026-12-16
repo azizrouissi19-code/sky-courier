@@ -15,7 +15,7 @@ class Game {
     if (Game.#instance) throw new Error("Use Game.getInstance()");
 
     this.bus = new EventBus();
-    this.state = "ready"; // ready | playing | paused | over
+    this.state = new ReadyState(this);
     this.timeLeft = 60;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -39,13 +39,18 @@ class Game {
     this.targets = new TargetField(this.scene);
     this.targets.reset(this.plane.position);
     this.deliveredPads = new Set();
-    this.groundTime = 0;
 
     // Observers
     new Hud(this.bus);
     new SoundPlayer(this.bus);
     this.scoreKeeper = new ScoreKeeper(this.bus);
     this.scoreKeeper.announce();
+
+    this.bus.subscribe("level:changed", ({ speed, targetSize }) => {
+      this.plane.speedFactor = speed;
+      this.targets.setSize(targetSize);
+    });
+    new LevelManager(this.bus);
 
     this.crashEffect = new CrashEffect(this.bus, this.scene, this.camera, this.plane);
 
@@ -78,37 +83,37 @@ class Game {
     this.timeLeft = 60;
     this.city.update(this.plane.position);
     this.placeCamera(1);
-    this.state = "playing";
+    this.changeState(new PlayingState(this));
     this.bus.publish("game:started");
   }
 
+  /** STATE: every change of state goes through here. */
+  changeState(state) {
+    this.state = state;
+    state.enter();
+  }
+
   togglePause() {
-    if (this.state === "playing") {
-      this.state = "paused";
-      this.bus.publish("game:paused");
-    } else if (this.state === "paused") {
-      this.state = "playing";
-      this.bus.publish("game:resumed");
-    }
+    this.state.togglePause();
   }
 
   end(reason) {
-    this.state = "over";
-    this.bus.publish("game:over", { reason, score: this.scoreKeeper.score });
+    this.changeState(new OverState(this, reason));
   }
 
   update(dt) {
-    if (this.state !== "playing") return;
+    this.state.update(dt);
+  }
 
+  /** One frame of flight, called by PlayingState. */
+  fly(dt) {
     const { plane } = this;
     const input = this.control.read();
     const from = plane.position.clone();
     const flip = plane.update(dt, input, City.padUnder(plane.position) !== null);
     this.city.update(plane.position);
 
-    if (plane.mode === "landed") {
-      this.waitOnPad(dt, input); // the clock is stopped on the ground
-    } else {
+    if (!plane.state.onGround) { // the clock is stopped on the ground
       this.timeLeft -= dt;
       this.checkTargets(from);
       if (flip) this.bus.publish("stunt:done", { points: 50, label: flip === "loop" ? "Looping!" : "Barrel roll!" });
@@ -117,7 +122,7 @@ class Game {
 
     this.publishTick();
 
-    if (plane.mode === "flying" && this.city.collides(plane.worldHitPoints())) this.end("crash");
+    if (plane.state.solid && this.city.collides(plane.worldHitPoints())) this.end("crash");
     else if (this.timeLeft <= 0) this.end("time");
 
     this.placeCamera(1 - Math.exp(-8 * dt));
@@ -137,10 +142,9 @@ class Game {
     const { plane } = this;
     const pad = City.padUnder(plane.position);
     const gentle = Math.abs(plane.roll) < 0.4 && plane.pitch > -0.45 && !plane.stunt;
-    if (!pad || plane.mode !== "flying" || plane.position.y > 2 || !gentle) return;
+    if (!pad || !plane.state.canLand || plane.position.y > 2 || !gentle) return;
 
     plane.land(1);
-    this.groundTime = 0;
     const key = pad.x + "," + pad.z;
     const first = !this.deliveredPads.has(key);
     this.deliveredPads.add(key);
@@ -148,11 +152,6 @@ class Game {
     this.bus.publish("plane:landed", first
       ? { points: 500, label: "Perfect landing! Press Up to take off" }
       : { points: 0, label: "Already delivered here. Press Up to take off" });
-  }
-
-  waitOnPad(dt, input) {
-    this.groundTime += dt;
-    if (this.groundTime > 0.6 && input.pitch > 0.4) this.plane.takeOff();
   }
 
   publishTick() {

@@ -9,8 +9,7 @@ document.querySelectorAll("[data-control]").forEach((button) => {
 });
 
 document.getElementById("overlay").addEventListener("click", () => {
-  if (game.state === "paused") game.togglePause();
-  else game.start();
+  game.state.confirm();
 });
 
 addEventListener("keydown", (e) => {

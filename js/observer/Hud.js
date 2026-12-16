@@ -49,6 +49,11 @@ class Hud {
     ["target:hit", "stunt:done", "plane:landed"].forEach((event) => bus.subscribe(event, popup));
     bus.subscribe("game:started", () => popup({ points: 0, label: "" }));
 
+    bus.subscribe("level:changed", ({ level }) => {
+      el("level").textContent = level;
+      if (level > 1) popup({ points: 0, label: `Level ${level}! Faster plane, smaller targets` });
+    });
+
     bus.subscribe("control:changed", ({ name }) => {
       document.querySelectorAll("[data-control]").forEach((button) =>
         button.classList.toggle("active", button.dataset.control === name));

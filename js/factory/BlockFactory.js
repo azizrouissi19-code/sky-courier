@@ -155,6 +155,28 @@ class HelipadFactory extends BlockFactory {
   }
 }
 
+/* A sports ground with four low stands around it. */
+class StadiumFactory extends BlockFactory {
+  populate(block) {
+    const field = new THREE.Mesh(new THREE.BoxGeometry(LOT, 0.4, LOT), this.assets.grass);
+    field.position.y = 0.2;
+    block.group.add(field);
+
+    const height = 8;
+    const edge = LOT / 2 - 2;
+    const stands = [ // x, z, width, depth
+      [0, -edge, LOT, 4], [0, edge, LOT, 4], [-edge, 0, 4, LOT - 8], [edge, 0, 4, LOT - 8],
+    ];
+    for (const [x, z, width, depth] of stands) {
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), this.assets.roof);
+      stand.position.set(x, height / 2, z);
+      block.group.add(stand);
+      const center = stand.position.clone().add(block.group.position);
+      block.obstacles.push(new THREE.Box3().setFromCenterAndSize(center, new THREE.Vector3(width, height, depth)));
+    }
+  }
+}
+
 class ParkFactory extends BlockFactory {
   populate(block, random) {
     const lawn = new THREE.Mesh(new THREE.BoxGeometry(LOT, 0.4, LOT), this.assets.grass);

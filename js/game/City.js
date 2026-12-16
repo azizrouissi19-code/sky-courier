@@ -13,6 +13,7 @@ class City {
       lowrise: new LowriseFactory(assets),
       park: new ParkFactory(assets),
       helipad: new HelipadFactory(assets),
+      stadium: new StadiumFactory(assets),
     };
   }
 
@@ -38,7 +39,7 @@ class City {
     if (away === 0) return "helipad";
     if (away === 1) return "park"; // open space to make the approach possible
     const roll = random();
-    return roll < 0.3 ? "tower" : roll < 0.62 ? "twin" : roll < 0.87 ? "lowrise" : "park";
+    return roll < 0.3 ? "tower" : roll < 0.62 ? "twin" : roll < 0.87 ? "lowrise" : roll < 0.93 ? "stadium" : "park";
   }
 
   /** Seeded random numbers, so a block looks the same when you come back to it. */
